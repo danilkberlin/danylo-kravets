@@ -492,6 +492,7 @@
                 '<textarea id="field-message" name="message" placeholder="' + t('form.messagePlaceholder') + '" required></textarea>' +
                 '<span class="field-error" data-error-for="message"></span>' +
               '</div>' +
+              '<input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none" />' +
               '<p class="form-status" id="form-status" role="status" hidden></p>' +
               '<button type="submit" class="btn btn-primary" id="form-submit">' + t('form.submit') + '</button>' +
             '</form>' +
@@ -761,6 +762,13 @@
         message: form.elements.message.value
       };
 
+      var honeypot = form.elements.botcheck;
+      if (honeypot && honeypot.checked) {
+        showStatus(t('form.success'), 'success');
+        form.reset();
+        return;
+      }
+
       var errors = validate(values);
       ['name', 'email', 'message'].forEach(function (name) {
         setFieldError(name, errors[name]);
@@ -792,7 +800,9 @@
           from_name: values.name,
           name: values.name,
           email: values.email,
-          message: values.message
+          replyto: values.email,
+          message: values.message,
+          botcheck: false
         })
       })
         .then(function (response) { return response.json(); })
