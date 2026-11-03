@@ -15,7 +15,7 @@ window.DATA = {
       telegram: 'https://t.me/danilkravets',
       cv:       'assets/cv.pdf'
     },
-    web3formsKey: 'YOUR_ACCESS_KEY'
+    web3formsKey: 'c40f4059-64bd-4ae7-927a-0a26a120f5fd'
   },
 
   heroTech: ['PHP', 'Laravel', 'Spryker', 'Java', 'Python'],
