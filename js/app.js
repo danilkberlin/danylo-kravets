@@ -1421,6 +1421,7 @@
     var main = $('#main');
     state.view = viewName;
     main.innerHTML = html;
+    syncNav();
 
     if (!options || !options.keepScroll) {
       try {
