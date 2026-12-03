@@ -43,9 +43,10 @@
     try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; }
   }
 
+  // Dark-first: light only when the system explicitly asks for it.
   function systemTheme() {
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark' : 'light';
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light' : 'dark';
   }
 
   function applyTheme(theme) {
@@ -60,8 +61,8 @@
     applyTheme(storedTheme() || systemTheme());
 
     if (window.matchMedia) {
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
-        if (!storedTheme()) applyTheme(e.matches ? 'dark' : 'light');
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
+        if (!storedTheme()) applyTheme(e.matches ? 'light' : 'dark');
       });
     }
 
@@ -111,6 +112,7 @@
         if (lang === i18n.lang) return;
         i18n.set(lang);
         applyStaticTranslations();
+        initClockLabel();
         Router.resolveAgain();
       });
     });
@@ -314,7 +316,7 @@
 
   function projectCard(project, delay) {
     return '' +
-      '<button type="button" class="card project-card reveal" style="--d:' + delay + 'ms" ' +
+      '<button type="button" class="card project-card spotlight reveal" style="--d:' + delay + 'ms" ' +
               'data-project="' + project.id + '" data-tags="' + (project.tags || []).join(' ') + '">' +
         '<div class="project-card-top">' +
           '<h3 class="project-title">' + t(projectKey(project.id, 'title')) + '</h3>' +
@@ -377,8 +379,11 @@
           '<div class="section-head reveal"><h2>' + t('highlights.title') + '</h2></div>' +
           '<div class="grid-3">' +
             highlights.map(function (item, index) {
-              return '<article class="card highlight-card reveal" style="--d:' + (index * 90) + 'ms">' +
-                       '<span class="highlight-icon">' + item.icon + '</span>' +
+              return '<article class="card highlight-card spotlight reveal" style="--d:' + (index * 90) + 'ms">' +
+                       '<div class="highlight-top">' +
+                         '<span class="highlight-icon">' + item.icon + '</span>' +
+                         '<span class="highlight-index">0' + (index + 1) + ' / 0' + highlights.length + '</span>' +
+                       '</div>' +
                        '<p>' + t(item.key) + '</p>' +
                      '</article>';
             }).join('') +
@@ -477,7 +482,7 @@
           '<div class="section-head reveal"><h2>' + t('about.skillsTitle') + '</h2></div>' +
           '<div class="grid-3">' +
             DATA.skills.map(function (group, index) {
-              return '<article class="card skill-group reveal" style="--d:' + (index * 70) + 'ms">' +
+              return '<article class="card skill-group spotlight reveal" style="--d:' + (index * 70) + 'ms">' +
                        '<h3>' + t('skills.' + group.id) + '</h3>' +
                        chips(group.items) +
                      '</article>';
@@ -948,6 +953,8 @@
 
     var onScroll = function () {
       header.classList.toggle('is-scrolled', window.scrollY > 8);
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      header.style.setProperty('--progress', max > 0 ? Math.min(1, window.scrollY / max).toFixed(4) : '0');
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -983,6 +990,39 @@
 
     var year = $('#footer-year');
     if (year) year.textContent = String(new Date().getFullYear());
+  }
+
+  /* Footer status bar: local time in Berlin. */
+  var clockTick = function () {};
+
+  function initClockLabel() { clockTick(); }
+
+  function initClock() {
+    var clock = $('#footer-clock');
+    if (!clock || !window.Intl) return;
+    var tick = clockTick = function () {
+      try {
+        clock.textContent = new Intl.DateTimeFormat(i18n.lang === 'de' ? 'de-DE' : 'en-GB', {
+          timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
+        }).format(new Date());
+      } catch (e) {
+        clock.textContent = '';
+      }
+    };
+    tick();
+    setInterval(tick, 30000);
+  }
+
+  /* Cards with .spotlight get a glow that follows the pointer. */
+  function initSpotlight() {
+    if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
+    document.addEventListener('pointermove', function (event) {
+      var el = event.target.closest ? event.target.closest('.spotlight') : null;
+      if (!el) return;
+      var rect = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (event.clientX - rect.left) + 'px');
+      el.style.setProperty('--my', (event.clientY - rect.top) + 'px');
+    }, { passive: true });
   }
 
   function routeTo(viewName, builder) {
@@ -1021,6 +1061,8 @@
     initTheme();
     initLanguage();
     initHeader();
+    initClock();
+    initSpotlight();
     initRouter();
     checkCv();
   }

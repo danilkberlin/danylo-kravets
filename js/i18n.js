@@ -202,6 +202,7 @@ window.I18N = {
     },
 
     footer: {
+      status: 'All systems operational',
       built: 'Built with HTML, CSS and vanilla JavaScript.'
     },
 
@@ -415,6 +416,7 @@ window.I18N = {
     },
 
     footer: {
+      status: 'Alle Systeme betriebsbereit',
       built: 'Gebaut mit HTML, CSS und reinem JavaScript.'
     },
 
