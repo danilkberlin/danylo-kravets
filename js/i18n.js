@@ -24,6 +24,7 @@ window.I18N = {
 
     hero: {
       greeting: "Hi, I'm",
+      status: 'Open to new opportunities',
       role: 'Backend Developer',
       intro: 'Backend developer working with PHP, Laravel, Spryker, Java and Python.',
       location: 'Berlin, Germany',
@@ -32,6 +33,44 @@ window.I18N = {
       ctaProjects: 'View projects',
       ctaContact: 'Get in touch',
       ctaCv: 'Download CV'
+    },
+
+    common: {
+      copied: 'Copied!'
+    },
+
+    cmdk: {
+      trigger: 'Search',
+      open: 'Open command palette',
+      title: 'Command palette',
+      placeholder: 'Type a command or search…',
+      empty: 'No matching commands.',
+      navigate: 'navigate',
+      select: 'select',
+      close: 'close',
+      theme: 'Toggle light / dark theme',
+      lang: 'Switch language to {lang}',
+      copyEmail: 'Copy email address',
+      copyJson: 'Copy profile as JSON',
+      groups: { nav: 'Go to', actions: 'Actions', links: 'Links' }
+    },
+
+    api: {
+      title: 'Profile, served as JSON',
+      text: 'A backend developer, described the way backend developers like it — as an API response. It is generated live from the same data that powers this site.',
+      copy: 'Copy JSON'
+    },
+
+    stats: {
+      days: 'days of backend development at {company}',
+      tech: 'technologies in my toolbox',
+      languages: 'languages I speak'
+    },
+
+    cta: {
+      title: "Let's build something reliable.",
+      text: 'A backend challenge, a team to join or just a question about my work — my inbox is open.',
+      copyEmail: 'Copy email'
     },
 
     highlights: {
@@ -123,6 +162,8 @@ window.I18N = {
       title: 'Projects',
       description: 'Filter by technology and open a card for the details.',
       empty: 'No projects match this filter.',
+      soonTitle: 'Case studies are on the way',
+      soonText: 'I am writing up the backend projects I can share publicly. Until then, my code lives on GitHub — or just ask me about my work.',
       details: 'Highlights',
       stack: 'Stack',
       repo: 'Source code',
@@ -171,10 +212,6 @@ window.I18N = {
       opensource: 'Open Source'
     },
 
-    badge: {
-      todo: 'Placeholder'
-    },
-
     contact: {
       title: 'Contact',
       description: 'Write me a message and I will get back to you.',
@@ -204,6 +241,7 @@ window.I18N = {
     },
 
     footer: {
+      status: 'All systems operational',
       built: 'Built with HTML, CSS and vanilla JavaScript.'
     },
 
@@ -239,6 +277,7 @@ window.I18N = {
 
     hero: {
       greeting: 'Hallo, ich bin',
+      status: 'Offen für neue Möglichkeiten',
       role: 'Backend-Entwickler',
       intro: 'Backend-Entwickler mit PHP, Laravel, Spryker, Java und Python.',
       location: 'Berlin, Deutschland',
@@ -247,6 +286,44 @@ window.I18N = {
       ctaProjects: 'Projekte ansehen',
       ctaContact: 'Kontakt aufnehmen',
       ctaCv: 'Lebenslauf laden'
+    },
+
+    common: {
+      copied: 'Kopiert!'
+    },
+
+    cmdk: {
+      trigger: 'Suche',
+      open: 'Befehlspalette öffnen',
+      title: 'Befehlspalette',
+      placeholder: 'Befehl eingeben oder suchen…',
+      empty: 'Keine passenden Befehle.',
+      navigate: 'navigieren',
+      select: 'auswählen',
+      close: 'schließen',
+      theme: 'Helles / dunkles Design umschalten',
+      lang: 'Sprache wechseln zu {lang}',
+      copyEmail: 'E-Mail-Adresse kopieren',
+      copyJson: 'Profil als JSON kopieren',
+      groups: { nav: 'Gehe zu', actions: 'Aktionen', links: 'Links' }
+    },
+
+    api: {
+      title: 'Profil, als JSON ausgeliefert',
+      text: 'Ein Backend-Entwickler, so beschrieben, wie Backend-Entwickler es mögen — als API-Antwort. Sie wird live aus denselben Daten erzeugt, auf denen diese Seite basiert.',
+      copy: 'JSON kopieren'
+    },
+
+    stats: {
+      days: 'Tage Backend-Entwicklung bei {company}',
+      tech: 'Technologien im Werkzeugkasten',
+      languages: 'Sprachen, die ich spreche'
+    },
+
+    cta: {
+      title: 'Lass uns etwas Zuverlässiges bauen.',
+      text: 'Eine Backend-Herausforderung, ein Team zum Mitmachen oder einfach eine Frage zu meiner Arbeit — schreib mir gern.',
+      copyEmail: 'E-Mail kopieren'
     },
 
     highlights: {
@@ -338,6 +415,8 @@ window.I18N = {
       title: 'Projekte',
       description: 'Nach Technologie filtern und eine Karte für Details öffnen.',
       empty: 'Keine Projekte für diesen Filter.',
+      soonTitle: 'Case Studies sind in Arbeit',
+      soonText: 'Ich bereite gerade die Backend-Projekte auf, die ich öffentlich zeigen darf. Bis dahin findest du meinen Code auf GitHub — oder frag mich einfach nach meiner Arbeit.',
       details: 'Highlights',
       stack: 'Stack',
       repo: 'Quellcode',
@@ -386,10 +465,6 @@ window.I18N = {
       opensource: 'Open Source'
     },
 
-    badge: {
-      todo: 'Platzhalter'
-    },
-
     contact: {
       title: 'Kontakt',
       description: 'Schreib mir eine Nachricht, ich melde mich zurück.',
@@ -419,6 +494,7 @@ window.I18N = {
     },
 
     footer: {
+      status: 'Alle Systeme betriebsbereit',
       built: 'Gebaut mit HTML, CSS und reinem JavaScript.'
     },
 

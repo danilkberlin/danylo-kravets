@@ -1,28 +1,50 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#07090c" media="(prefers-color-scheme: dark)" />
 
   <title>Danylo Kravets — Backend Developer</title>
   <meta name="description" content="Backend developer based in Berlin, Germany. PHP, Laravel, Spryker, Java, Python." />
   <meta name="author" content="Danylo Kravets" />
 
+  <link rel="canonical" href="https://danilkberlin.github.io/danylo-kravets/" />
+
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://danilkberlin.github.io/danylo-kravets/" />
   <meta property="og:title" content="Danylo Kravets — Backend Developer" />
   <meta property="og:description" content="Backend developer based in Berlin, Germany. PHP, Laravel, Spryker, Java, Python." />
 
-  <meta property="og:image" content="img/og-image.jpg" />
+  <!-- Social networks ignore relative URLs, so the preview image is absolute. -->
+  <meta property="og:image" content="https://danilkberlin.github.io/danylo-kravets/img/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://danilkberlin.github.io/danylo-kravets/img/og-image.jpg" />
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='28' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EDK%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307090c'/%3E%3Ctext x='30' y='41' font-family='Menlo,Consolas,monospace' font-size='24' font-weight='700' fill='%23e8edf2' text-anchor='middle'%3EDK%3C/text%3E%3Ccircle cx='51' cy='51' r='6' fill='%2334d399'/%3E%3C/svg%3E" />
+
+  <!-- Apply the saved / system theme before first paint (no light flash in dark mode). -->
+  <script>
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('dk.theme'); } catch (e) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
 
   <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
 
@@ -46,6 +68,15 @@
 
       <div class="header-actions">
 
+        <button type="button" class="cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-label="Open command palette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <span class="cmdk-trigger-text" data-i18n="cmdk.trigger">Search</span>
+          <kbd class="cmdk-kbd" aria-hidden="true">⌘K</kbd>
+        </button>
+
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" data-lang="en" aria-pressed="false">EN</button>
           <button type="button" data-lang="de" aria-pressed="false">DE</button>
@@ -67,18 +98,27 @@
 
       </div>
     </div>
+    <span class="scroll-progress" aria-hidden="true"></span>
   </header>
 
   <main id="main" class="site-main" tabindex="-1"></main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-copy">&copy; <span id="footer-year">2026</span> Danylo Kravets</p>
-      <p class="footer-built" data-i18n="footer.built">Built with HTML, CSS and vanilla JavaScript.</p>
+      <p class="footer-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span data-i18n="footer.status">All systems operational</span>
+      </p>
+      <p class="footer-clock">Berlin · <time id="footer-clock">--:--</time></p>
+      <p class="footer-copy">
+        &copy; <span id="footer-year">2026</span> Danylo Kravets ·
+        <span data-i18n="footer.built">Built with HTML, CSS and vanilla JavaScript.</span>
+      </p>
     </div>
   </footer>
 
   <div class="modal-root" id="modal-root" hidden></div>
+  <div class="cmdk-root" id="cmdk-root" hidden></div>
 
   <script src="js/data.js"></script>
   <script src="js/i18n.js"></script>
