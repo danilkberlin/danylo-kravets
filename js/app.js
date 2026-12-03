@@ -97,6 +97,8 @@
 
     var menuBtn = $('#menu-btn');
     if (menuBtn) menuBtn.setAttribute('aria-label', t('a11y.menu'));
+
+    syncNav();
   }
 
   function initLanguage() {
@@ -134,16 +136,86 @@
       '</ul>';
   }
 
-  function maybe(key) {
-    return i18n.has(key) ? t(key) : '';
+  /* ------------------------------------------------------------------
+   * Unfinished content stays invisible.
+   * An entry is shown only when it is not flagged `placeholder: true`
+   * in data.js AND its texts in i18n.js are not "TODO …" stubs.
+   * data.js is synced from portfolio-data, so nothing has to be
+   * deleted there — flip `placeholder` to false once it is filled.
+   * ------------------------------------------------------------------ */
+  var TODO_RE = /^\s*TODO\b/i;
+
+  function isTodo(value) {
+    return typeof value === 'string' && TODO_RE.test(value);
   }
 
-  function todoBadge(isPlaceholder) {
-    return isPlaceholder ? '<span class="badge-todo">' + t('badge.todo') + '</span>' : '';
+  function hasText(key) {
+    return i18n.has(key) && !isTodo(t(key));
+  }
+
+  function maybe(key) {
+    return hasText(key) ? t(key) : '';
+  }
+
+  function cleanList(key) {
+    return list(key).filter(function (item) {
+      return !isTodo(typeof item === 'string' ? item : (item.label || '') + (item.text || ''));
+    });
+  }
+
+  function isFilled(item, keys) {
+    if (!item || item.placeholder) return false;
+    return keys.every(hasText);
   }
 
   function projectKey(id, field) {
     return 'projects.items.' + id + '.' + field;
+  }
+
+  function realProjects() {
+    return (DATA.projects || []).filter(function (p) {
+      return isFilled(p, [projectKey(p.id, 'title'), projectKey(p.id, 'summary')]);
+    });
+  }
+
+  function realExperience() {
+    return (DATA.experience || []).filter(function (job) {
+      return isFilled(job, []) && job.role && job.company;
+    });
+  }
+
+  function realEducation() {
+    return (DATA.education || []).filter(function (item) {
+      return isFilled(item, ['education.' + item.id + '.school']);
+    });
+  }
+
+  function link(name) {
+    var links = (DATA.profile && DATA.profile.links) || {};
+    return isTodo(links[name]) ? '' : (links[name] || '');
+  }
+
+  /* The CV button appears only once assets/cv.pdf really exists. */
+  var cvAvailable = false;
+
+  function checkCv() {
+    var cv = link('cv');
+    if (!cv || !window.fetch) return;
+    fetch(cv, { method: 'HEAD', cache: 'no-store' })
+      .then(function (response) {
+        cvAvailable = response.ok;
+        $$('[data-cv]').forEach(function (el) { el.hidden = !cvAvailable; });
+      })
+      .catch(function () {  });
+  }
+
+  function cvAttr() {
+    return ' data-cv' + (cvAvailable ? '' : ' hidden');
+  }
+
+  function syncNav() {
+    var projectsLink = $('.site-nav [data-route="/projects"]');
+    if (projectsLink) projectsLink.hidden = realProjects().length === 0;
   }
 
   var DAY_MS = 86400000;
@@ -243,19 +315,20 @@
   function projectCard(project, delay) {
     return '' +
       '<button type="button" class="card project-card reveal" style="--d:' + delay + 'ms" ' +
-              'data-project="' + project.id + '" data-tags="' + project.tags.join(' ') + '">' +
+              'data-project="' + project.id + '" data-tags="' + (project.tags || []).join(' ') + '">' +
         '<div class="project-card-top">' +
           '<h3 class="project-title">' + t(projectKey(project.id, 'title')) + '</h3>' +
-          todoBadge(project.placeholder) +
         '</div>' +
         '<p class="project-summary">' + t(projectKey(project.id, 'summary')) + '</p>' +
-        chips(project.tech.length ? project.tech : project.tags.map(function (tag) { return t('tags.' + tag); })) +
+        chips(project.tech && project.tech.length ? project.tech : (project.tags || []).map(function (tag) { return t('tags.' + tag); })) +
         '<span class="project-card-foot">' + t('projects.open') + ICONS.arrow + '</span>' +
       '</button>';
   }
 
   function viewHome() {
     var profile = DATA.profile;
+    var projects = realProjects();
+    var featured = projects.filter(function (p) { return p.featured; });
 
     var highlights = [
       { icon: ICONS.code, key: 'highlights.code' },
@@ -276,9 +349,17 @@
               '<li>' + ICONS.globe + '<span>' + t('hero.availability') + '</span></li>' +
             '</ul>' +
             '<div class="hero-actions">' +
-              '<a class="btn btn-primary" href="#/projects">' + t('hero.ctaProjects') + '</a>' +
-              '<a class="btn btn-outline" href="#/contact">' + t('hero.ctaContact') + '</a>' +
-              '<a class="btn btn-ghost" href="' + profile.links.cv + '" download>' + ICONS.download + t('hero.ctaCv') + '</a>' +
+              (projects.length
+                ? '<a class="btn btn-primary" href="#/projects">' + t('hero.ctaProjects') + '</a>'
+                : '<a class="btn btn-primary" href="#/contact">' + t('hero.ctaContact') + '</a>') +
+              (projects.length
+                ? '<a class="btn btn-outline" href="#/contact">' + t('hero.ctaContact') + '</a>'
+                : (link('github')
+                    ? '<a class="btn btn-outline" href="' + link('github') + '" target="_blank" rel="noopener noreferrer">' + ICONS.github + 'GitHub</a>'
+                    : '')) +
+              (link('cv')
+                ? '<a class="btn btn-ghost" href="' + link('cv') + '" download' + cvAttr() + '>' + ICONS.download + t('hero.ctaCv') + '</a>'
+                : '') +
             '</div>' +
           '</div>' +
           '<aside class="hero-card reveal" style="--d:140ms">' +
@@ -305,23 +386,23 @@
         '</div>' +
       '</section>' +
 
-      '<section class="section">' +
-        '<div class="container">' +
-          '<div class="section-head reveal"><h2>' + t('featured.title') + '</h2></div>' +
-          '<div class="project-grid">' +
-            DATA.projects.filter(function (p) { return p.featured; })
-                         .map(function (p, i) { return projectCard(p, i * 80); }).join('') +
-          '</div>' +
-          '<div class="hero-actions reveal" style="--d:120ms">' +
-            '<a class="btn btn-outline" href="#/projects">' + t('featured.all') + ICONS.arrow + '</a>' +
-          '</div>' +
-        '</div>' +
-      '</section>';
+      (featured.length
+        ? '<section class="section">' +
+            '<div class="container">' +
+              '<div class="section-head reveal"><h2>' + t('featured.title') + '</h2></div>' +
+              '<div class="project-grid">' +
+                featured.map(function (p, i) { return projectCard(p, i * 80); }).join('') +
+              '</div>' +
+              '<div class="hero-actions reveal" style="--d:120ms">' +
+                '<a class="btn btn-outline" href="#/projects">' + t('featured.all') + ICONS.arrow + '</a>' +
+              '</div>' +
+            '</div>' +
+          '</section>'
+        : '');
   }
 
   function viewAbout() {
-    var experience = DATA.experience
-      .slice()
+    var experience = realExperience()
       .sort(function (a, b) { return parseISODate(b.start) - parseISODate(a.start); })
       .map(function (job, index) {
         var d = jobDuration(job);
@@ -336,15 +417,14 @@
             '<span class="timeline-period">' + period + '</span>' +
           '</div>' +
           '<p class="timeline-location">' +
-            t('experience.' + job.id + '.location') +
-            (context ? ' · ' + context : '') + ' ' +
-            todoBadge(job.placeholder) +
+            maybe('experience.' + job.id + '.location') +
+            (context ? ' · ' + context : '') +
           '</p>' +
           '<p class="timeline-duration' + (d.closed ? '' : ' is-live') + '">' +
             durationText(d) +
           '</p>' +
-          bullets(list('experience.' + job.id + '.bullets')) +
-          (job.stack.length
+          bullets(cleanList('experience.' + job.id + '.bullets')) +
+          (job.stack && job.stack.length
             ? '<p class="modal-label" style="margin-top:16px">' + t('experience.stackLabel') + '</p>' + chips(job.stack)
             : '');
 
@@ -353,17 +433,19 @@
                '</article>';
       }).join('');
 
-    var education = DATA.education.map(function (item, index) {
+    var education = realEducation().map(function (item, index) {
       return '<article class="timeline-item reveal" style="--d:' + (index * 90) + 'ms">' +
                '<div class="timeline-head">' +
                  '<h3 class="timeline-role">' + t('education.' + item.id + '.school') + '</h3>' +
                  (item.years ? '<span class="timeline-period">' + item.years + '</span>' : '') +
                '</div>' +
-               '<p class="timeline-location">' + t('education.' + item.id + '.degree') + ' ' + todoBadge(item.placeholder) + '</p>' +
+               (maybe('education.' + item.id + '.degree')
+                 ? '<p class="timeline-location">' + t('education.' + item.id + '.degree') + '</p>'
+                 : '') +
              '</article>';
     }).join('');
 
-    var languages = DATA.spokenLanguages.map(function (item, index) {
+    var languages = (DATA.spokenLanguages || []).map(function (item, index) {
       var level = item.level === 'native' ? t('level.native') : item.level;
       return '<li class="lang-row reveal" style="--d:' + (index * 70) + 'ms">' +
                '<span>' + t('lang.' + item.id) + '</span>' +
@@ -411,12 +493,14 @@
         '</div>' +
       '</section>' +
 
-      '<section class="section section-alt">' +
-        '<div class="container">' +
-          '<div class="section-head reveal"><h2>' + t('about.educationTitle') + '</h2></div>' +
-          '<div class="timeline">' + education + '</div>' +
-        '</div>' +
-      '</section>' +
+      (education
+        ? '<section class="section section-alt">' +
+            '<div class="container">' +
+              '<div class="section-head reveal"><h2>' + t('about.educationTitle') + '</h2></div>' +
+              '<div class="timeline">' + education + '</div>' +
+            '</div>' +
+          '</section>'
+        : '') +
 
       '<section class="section">' +
         '<div class="container">' +
@@ -427,7 +511,32 @@
   }
 
   function viewProjects() {
-    var filters = ['all'].concat(DATA.projectTags);
+    var projects = realProjects();
+
+    if (!projects.length) {
+      return '' +
+        '<section class="section">' +
+          '<div class="container">' +
+            '<div class="section-head reveal">' +
+              '<p class="eyebrow">' + t('nav.projects') + '</p>' +
+              '<h2>' + t('projects.soonTitle') + '</h2>' +
+              '<p>' + t('projects.soonText') + '</p>' +
+            '</div>' +
+            '<div class="hero-actions reveal" style="--d:80ms">' +
+              (link('github')
+                ? '<a class="btn btn-primary" href="' + link('github') + '" target="_blank" rel="noopener noreferrer">' + ICONS.github + 'GitHub</a>'
+                : '') +
+              '<a class="btn btn-outline" href="#/contact">' + t('hero.ctaContact') + '</a>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+    }
+
+    var usedTags = (DATA.projectTags || []).filter(function (tag) {
+      return projects.some(function (p) { return (p.tags || []).indexOf(tag) !== -1; });
+    });
+    if (usedTags.indexOf(state.filter) === -1) state.filter = 'all';
+    var filters = ['all'].concat(usedTags);
 
     return '' +
       '<section class="section">' +
@@ -438,16 +547,18 @@
             '<p>' + t('projects.description') + '</p>' +
           '</div>' +
 
-          '<div class="filter-bar reveal" role="group" aria-label="' + t('filter.label') + '">' +
-            filters.map(function (tag) {
-              var label = tag === 'all' ? t('filter.all') : t('tags.' + tag);
-              return '<button type="button" class="filter-btn" data-filter="' + tag + '" ' +
-                     'aria-pressed="' + (state.filter === tag) + '">' + label + '</button>';
-            }).join('') +
-          '</div>' +
+          (usedTags.length > 1
+            ? '<div class="filter-bar reveal" role="group" aria-label="' + t('filter.label') + '">' +
+                filters.map(function (tag) {
+                  var label = tag === 'all' ? t('filter.all') : t('tags.' + tag);
+                  return '<button type="button" class="filter-btn" data-filter="' + tag + '" ' +
+                         'aria-pressed="' + (state.filter === tag) + '">' + label + '</button>';
+                }).join('') +
+              '</div>'
+            : '') +
 
           '<div class="project-grid" id="project-grid">' +
-            DATA.projects.map(function (p, i) { return projectCard(p, i * 80); }).join('') +
+            projects.map(function (p, i) { return projectCard(p, i * 80); }).join('') +
           '</div>' +
 
           '<p class="empty-state" id="projects-empty" hidden>' + t('projects.empty') + '</p>' +
@@ -458,13 +569,14 @@
   function viewContact() {
     var profile = DATA.profile;
 
+    var strip = function (url) { return url.replace(/^https?:\/\/(www\.)?/, ''); };
     var links = [
-      { icon: ICONS.mail, label: t('contact.emailLabel'), value: profile.links.email, href: 'mailto:' + profile.links.email },
-      { icon: ICONS.github, label: t('contact.githubLabel'), value: profile.links.github.replace(/^https?:\/\//, ''), href: profile.links.github },
-      { icon: ICONS.linkedin, label: t('contact.linkedinLabel'), value: profile.links.linkedin.replace(/^https?:\/\//, ''), href: profile.links.linkedin },
-      { icon: ICONS.telegram, label: t('contact.telegramLabel'), value: profile.links.telegram.replace(/^https?:\/\//, ''), href: profile.links.telegram },
-      { icon: ICONS.file, label: t('contact.cvLabel'), value: profile.links.cv, href: profile.links.cv }
-    ];
+      { icon: ICONS.mail, label: t('contact.emailLabel'), value: link('email'), href: 'mailto:' + link('email'), show: link('email') },
+      { icon: ICONS.github, label: t('contact.githubLabel'), value: strip(link('github')), href: link('github'), show: link('github') },
+      { icon: ICONS.linkedin, label: t('contact.linkedinLabel'), value: strip(link('linkedin')), href: link('linkedin'), show: link('linkedin') },
+      { icon: ICONS.telegram, label: t('contact.telegramLabel'), value: strip(link('telegram')), href: link('telegram'), show: link('telegram') },
+      { icon: ICONS.file, label: t('contact.cvLabel'), value: link('cv'), href: link('cv'), show: link('cv'), cv: true }
+    ].filter(function (item) { return item.show; });
 
     return '' +
       '<section class="section">' +
@@ -502,7 +614,7 @@
               '<ul class="contact-links">' +
                 links.map(function (link) {
                   var isExternal = /^https?:/.test(link.href);
-                  return '<li><a class="contact-link" href="' + link.href + '"' +
+                  return '<li' + (link.cv ? cvAttr() : '') + '><a class="contact-link" href="' + link.href + '"' +
                          (isExternal ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
                            link.icon +
                            '<span class="contact-link-text">' +
@@ -655,21 +767,23 @@
   }
 
   function openProjectModal(id) {
-    var project = DATA.projects.filter(function (p) { return p.id === id; })[0];
+    var project = realProjects().filter(function (p) { return p.id === id; })[0];
     if (!project) {
       Router.navigate('/projects', true);
       return;
     }
 
     var root = $('#modal-root');
+    var details = cleanList(projectKey(id, 'details'));
     var links = [];
 
-    if (project.links.repo) {
-      links.push('<a class="btn btn-outline" href="' + project.links.repo + '" target="_blank" rel="noopener noreferrer">' +
+    var projectLinks = project.links || {};
+    if (projectLinks.repo) {
+      links.push('<a class="btn btn-outline" href="' + projectLinks.repo + '" target="_blank" rel="noopener noreferrer">' +
                  ICONS.github + t('projects.repo') + '</a>');
     }
-    if (project.links.demo) {
-      links.push('<a class="btn btn-primary" href="' + project.links.demo + '" target="_blank" rel="noopener noreferrer">' +
+    if (projectLinks.demo) {
+      links.push('<a class="btn btn-primary" href="' + projectLinks.demo + '" target="_blank" rel="noopener noreferrer">' +
                  ICONS.external + t('projects.demo') + '</a>');
     }
 
@@ -678,22 +792,26 @@
       '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
         '<button type="button" class="modal-close" data-close-modal aria-label="' + t('a11y.close') + '">' + ICONS.close + '</button>' +
         '<p class="eyebrow">' + project.tags.map(function (tag) { return t('tags.' + tag); }).join(' · ') + '</p>' +
-        '<h2 id="modal-title">' + t(projectKey(id, 'title')) + ' ' + todoBadge(project.placeholder) + '</h2>' +
+        '<h2 id="modal-title">' + t(projectKey(id, 'title')) + '</h2>' +
         '<p class="about-body" style="margin-top:10px">' + t(projectKey(id, 'summary')) + '</p>' +
 
-        '<div class="modal-section">' +
-          '<p class="modal-label">' + t('projects.details') + '</p>' +
-          bullets(list(projectKey(id, 'details'))) +
-        '</div>' +
+        (details.length
+          ? '<div class="modal-section">' +
+              '<p class="modal-label">' + t('projects.details') + '</p>' +
+              bullets(details) +
+            '</div>'
+          : '') +
 
-        (project.tech.length
+        (project.tech && project.tech.length
           ? '<div class="modal-section"><p class="modal-label">' + t('projects.stack') + '</p>' + chips(project.tech) + '</div>'
           : '') +
 
-        '<div class="modal-section">' +
-          '<p class="modal-label">' + t('projects.roleLabel') + '</p>' +
-          '<p class="about-body">' + t(projectKey(id, 'role')) + '</p>' +
-        '</div>' +
+        (maybe(projectKey(id, 'role'))
+          ? '<div class="modal-section">' +
+              '<p class="modal-label">' + t('projects.roleLabel') + '</p>' +
+              '<p class="about-body">' + t(projectKey(id, 'role')) + '</p>' +
+            '</div>'
+          : '') +
 
         (links.length ? '<div class="modal-links">' + links.join('') + '</div>' : '') +
       '</div>';
@@ -904,6 +1022,7 @@
     initLanguage();
     initHeader();
     initRouter();
+    checkCv();
   }
 
   if (document.readyState === 'loading') {

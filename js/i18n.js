@@ -123,6 +123,8 @@ window.I18N = {
       title: 'Projects',
       description: 'Filter by technology and open a card for the details.',
       empty: 'No projects match this filter.',
+      soonTitle: 'Case studies are on the way',
+      soonText: 'I am writing up the backend projects I can share publicly. Until then, my code lives on GitHub — or just ask me about my work.',
       details: 'Highlights',
       stack: 'Stack',
       repo: 'Source code',
@@ -169,10 +171,6 @@ window.I18N = {
       api: 'API',
       microservices: 'Microservices',
       opensource: 'Open Source'
-    },
-
-    badge: {
-      todo: 'Placeholder'
     },
 
     contact: {
@@ -338,6 +336,8 @@ window.I18N = {
       title: 'Projekte',
       description: 'Nach Technologie filtern und eine Karte für Details öffnen.',
       empty: 'Keine Projekte für diesen Filter.',
+      soonTitle: 'Case Studies sind in Arbeit',
+      soonText: 'Ich bereite gerade die Backend-Projekte auf, die ich öffentlich zeigen darf. Bis dahin findest du meinen Code auf GitHub — oder frag mich einfach nach meiner Arbeit.',
       details: 'Highlights',
       stack: 'Stack',
       repo: 'Quellcode',
@@ -384,10 +384,6 @@ window.I18N = {
       api: 'API',
       microservices: 'Microservices',
       opensource: 'Open Source'
-    },
-
-    badge: {
-      todo: 'Platzhalter'
     },
 
     contact: {
