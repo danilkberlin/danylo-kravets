@@ -24,6 +24,7 @@ window.I18N = {
 
     hero: {
       greeting: "Hi, I'm",
+      status: 'Open to new opportunities',
       role: 'Backend Developer',
       intro: 'Backend developer working with PHP, Laravel, Spryker, Java and Python.',
       location: 'Berlin, Germany',
@@ -32,6 +33,28 @@ window.I18N = {
       ctaProjects: 'View projects',
       ctaContact: 'Get in touch',
       ctaCv: 'Download CV'
+    },
+
+    common: {
+      copied: 'Copied!'
+    },
+
+    api: {
+      title: 'Profile, served as JSON',
+      text: 'A backend developer, described the way backend developers like it — as an API response. It is generated live from the same data that powers this site.',
+      copy: 'Copy JSON'
+    },
+
+    stats: {
+      days: 'days of backend development at {company}',
+      tech: 'technologies in my toolbox',
+      languages: 'languages I speak'
+    },
+
+    cta: {
+      title: "Let's build something reliable.",
+      text: 'A backend challenge, a team to join or just a question about my work — my inbox is open.',
+      copyEmail: 'Copy email'
     },
 
     highlights: {
@@ -238,6 +261,7 @@ window.I18N = {
 
     hero: {
       greeting: 'Hallo, ich bin',
+      status: 'Offen für neue Möglichkeiten',
       role: 'Backend-Entwickler',
       intro: 'Backend-Entwickler mit PHP, Laravel, Spryker, Java und Python.',
       location: 'Berlin, Deutschland',
@@ -246,6 +270,28 @@ window.I18N = {
       ctaProjects: 'Projekte ansehen',
       ctaContact: 'Kontakt aufnehmen',
       ctaCv: 'Lebenslauf laden'
+    },
+
+    common: {
+      copied: 'Kopiert!'
+    },
+
+    api: {
+      title: 'Profil, als JSON ausgeliefert',
+      text: 'Ein Backend-Entwickler, so beschrieben, wie Backend-Entwickler es mögen — als API-Antwort. Sie wird live aus denselben Daten erzeugt, auf denen diese Seite basiert.',
+      copy: 'JSON kopieren'
+    },
+
+    stats: {
+      days: 'Tage Backend-Entwicklung bei {company}',
+      tech: 'Technologien im Werkzeugkasten',
+      languages: 'Sprachen, die ich spreche'
+    },
+
+    cta: {
+      title: 'Lass uns etwas Zuverlässiges bauen.',
+      text: 'Eine Backend-Herausforderung, ein Team zum Mitmachen oder einfach eine Frage zu meiner Arbeit — schreib mir gern.',
+      copyEmail: 'E-Mail kopieren'
     },
 
     highlights: {

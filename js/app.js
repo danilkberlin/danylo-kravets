@@ -36,6 +36,7 @@
     file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
     external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>'
   };
 
@@ -327,10 +328,189 @@
       '</button>';
   }
 
+  /* ------------------------------------------------------------------
+   * Home: hero, stack marquee, "whoami" terminal, stats, values, CTA
+   * ------------------------------------------------------------------ */
+
+  var DOTS = '<span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+  var WHOAMI_CMD = 'curl -s localhost:8080/api/whoami | jq';
+
+  function reducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function formatNumber(value) {
+    try {
+      return Number(value).toLocaleString(i18n.lang === 'de' ? 'de-DE' : 'en-US');
+    } catch (e) {
+      return String(value);
+    }
+  }
+
+  function currentJob() {
+    return realExperience().slice().sort(function (a, b) {
+      return parseISODate(b.start) - parseISODate(a.start);
+    })[0] || null;
+  }
+
+  function uniqueSkills() {
+    var seen = {};
+    var out = [];
+    (DATA.skills || []).forEach(function (group) {
+      (group.items || []).forEach(function (item) {
+        if (!seen[item]) { seen[item] = true; out.push(item); }
+      });
+    });
+    return out;
+  }
+
+  function nameHtml(name) {
+    var parts = String(name || '').split(' ');
+    if (parts.length < 2) return escapeHtml(name || '');
+    var last = parts.pop();
+    return escapeHtml(parts.join(' ')) + ' <span class="grad">' + escapeHtml(last) + '</span>';
+  }
+
+  /* The profile as a JSON document — built from data.js, never hand-written. */
+  function whoami() {
+    var profile = DATA.profile || {};
+    var job = currentJob();
+    var doc = {
+      name: profile.name,
+      role: t('hero.role'),
+      location: t('hero.location'),
+      status: 'open_to_work',
+      work_mode: ['remote', 'on-site']
+    };
+    if (job) {
+      doc.current = {
+        company: job.company,
+        position: job.role,
+        since: String(job.start).slice(0, 7),
+        uptime_days: jobDuration(job).days
+      };
+    }
+    if (DATA.heroTech && DATA.heroTech.length) doc.stack = DATA.heroTech;
+    if (DATA.spokenLanguages && DATA.spokenLanguages.length) {
+      doc.spoken = {};
+      DATA.spokenLanguages.forEach(function (item) { doc.spoken[item.id] = item.level; });
+    }
+    if (link('email')) doc.contact = link('email');
+    return doc;
+  }
+
+  function jsonLines(value) {
+    var lines = [];
+    var punc = function (s) { return '<span class="syn-punc">' + s + '</span>'; };
+    var key = function (k) { return '<span class="syn-key">"' + escapeHtml(k) + '"</span>' + punc(': '); };
+    var prim = function (v) {
+      if (typeof v === 'string') return '<span class="syn-str">"' + escapeHtml(v) + '"</span>';
+      if (typeof v === 'number') return '<span class="syn-num">' + v + '</span>';
+      return '<span class="syn-bool">' + String(v) + '</span>';
+    };
+    var isInline = function (v) {
+      return Array.isArray(v) &&
+             v.every(function (x) { return x === null || typeof x !== 'object'; }) &&
+             JSON.stringify(v).length <= 64;
+    };
+
+    (function walk(v, depth, prefix, comma) {
+      var pad = new Array(depth + 1).join('  ');
+      var tail = comma ? punc(',') : '';
+      if (isInline(v)) {
+        lines.push(pad + prefix + punc('[') + v.map(prim).join(punc(', ')) + punc(']') + tail);
+      } else if (v && typeof v === 'object') {
+        var isArr = Array.isArray(v);
+        var keys = isArr ? v.map(function (_, i) { return i; }) : Object.keys(v);
+        lines.push(pad + prefix + punc(isArr ? '[' : '{'));
+        keys.forEach(function (k, i) {
+          walk(v[k], depth + 1, isArr ? '' : key(k), i < keys.length - 1);
+        });
+        lines.push(pad + punc(isArr ? ']' : '}') + tail);
+      } else {
+        lines.push(pad + prefix + prim(v) + tail);
+      }
+    })(value, 0, '', false);
+
+    return lines;
+  }
+
+  function whoamiTerminal() {
+    var out = [
+      '<span class="t-muted">HTTP/1.1</span> <span class="syn-num">200</span> <span class="syn-str">OK</span>',
+      '<span class="t-muted">content-type: application/json; charset=utf-8</span>',
+      ''
+    ].concat(jsonLines(whoami()));
+
+    return '' +
+      '<div class="window terminal reveal" style="--d:120ms" data-terminal>' +
+        '<div class="window-bar">' +
+          DOTS +
+          '<span class="window-title">zsh — danylo@berlin: ~</span>' +
+          '<button type="button" class="term-copy" data-copy-json>' + ICONS.copy + '<span>' + t('api.copy') + '</span></button>' +
+        '</div>' +
+        '<pre class="terminal-body"><code>' +
+          '<span class="t-line t-cmd"><span class="t-prompt">❯</span> ' +
+            '<span data-term-cmd data-text="' + escapeHtml(WHOAMI_CMD) + '">' + escapeHtml(WHOAMI_CMD) + '</span>' +
+            '<span class="t-caret" aria-hidden="true"></span>' +
+          '</span>' +
+          out.map(function (line, i) {
+            return '<span class="t-line t-out" style="--i:' + i + '">' + (line || ' ') + '</span>';
+          }).join('') +
+          '<span class="t-line t-out t-cmd" style="--i:' + out.length + '">' +
+            '<span class="t-prompt">❯</span> <span class="t-caret" aria-hidden="true"></span>' +
+          '</span>' +
+        '</code></pre>' +
+      '</div>';
+  }
+
+  function statsHtml() {
+    var job = currentJob();
+    var stats = [];
+    if (job) stats.push({ value: jobDuration(job).days, label: t('stats.days', { company: job.company }) });
+    var skills = uniqueSkills();
+    if (skills.length) stats.push({ value: skills.length, label: t('stats.tech') });
+    if (DATA.spokenLanguages && DATA.spokenLanguages.length) {
+      stats.push({ value: DATA.spokenLanguages.length, label: t('stats.languages') });
+    }
+    if (!stats.length) return '';
+
+    return '<div class="stats">' +
+      stats.map(function (stat, i) {
+        return '<div class="card stat spotlight reveal" style="--d:' + (i * 90) + 'ms">' +
+                 '<span class="stat-value" data-count="' + stat.value + '">' + formatNumber(stat.value) + '</span>' +
+                 '<span class="stat-label">' + stat.label + '</span>' +
+               '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  function marqueeHtml() {
+    var items = uniqueSkills();
+    if (!items.length) return '';
+    var row = function (hidden) {
+      return '<ul class="marquee-row"' + (hidden ? ' aria-hidden="true"' : '') + '>' +
+        items.map(function (item) { return '<li>' + escapeHtml(item) + '</li>'; }).join('') +
+      '</ul>';
+    };
+    return '<section class="marquee" aria-label="' + t('about.skillsTitle') + '">' +
+             '<div class="marquee-track">' + row(false) + row(true) + '</div>' +
+           '</section>';
+  }
+
   function viewHome() {
-    var profile = DATA.profile;
+    var profile = DATA.profile || {};
     var projects = realProjects();
     var featured = projects.filter(function (p) { return p.featured; });
+    var tech = DATA.heroTech || [];
+    var job = currentJob();
+    var photo = profile.photos && profile.photos.portrait;
 
     var highlights = [
       { icon: ICONS.code, key: 'highlights.code' },
@@ -342,9 +522,24 @@
       '<section class="hero">' +
         '<div class="container hero-inner">' +
           '<div class="hero-text reveal">' +
-            '<p class="eyebrow">' + t('hero.greeting') + '</p>' +
-            '<h1 class="hero-name">' + profile.name + '</h1>' +
-            '<p class="hero-role">' + t('hero.role') + '</p>' +
+            '<p class="status-pill">' +
+              '<span class="status-dot" aria-hidden="true"></span>' +
+              '<span class="mono">200 OK</span>' +
+              '<span>' + t('hero.status') + '</span>' +
+            '</p>' +
+            '<p class="prompt" aria-hidden="true">' +
+              '<span class="prompt-path">~/berlin</span> <span class="prompt-sign">$</span> whoami' +
+            '</p>' +
+            '<h1 class="hero-name"><span class="sr-only">' + t('hero.greeting') + ' </span>' + nameHtml(profile.name) + '</h1>' +
+            '<p class="hero-role">' +
+              t('hero.role') +
+              (tech.length
+                ? '<span class="hero-role-sep" aria-hidden="true">/</span>' +
+                  '<span class="sr-only">' + escapeHtml(tech.join(', ')) + '</span>' +
+                  '<span class="typed" aria-hidden="true" data-typed="' + escapeHtml(JSON.stringify(tech)) + '">' + escapeHtml(tech[0]) + '</span>' +
+                  '<span class="t-caret" aria-hidden="true"></span>'
+                : '') +
+            '</p>' +
             '<p class="hero-intro">' + t('hero.intro') + '</p>' +
             '<ul class="hero-meta">' +
               '<li>' + ICONS.pin + '<span>' + t('hero.location') + '</span></li>' +
@@ -352,8 +547,8 @@
             '</ul>' +
             '<div class="hero-actions">' +
               (projects.length
-                ? '<a class="btn btn-primary" href="#/projects">' + t('hero.ctaProjects') + '</a>'
-                : '<a class="btn btn-primary" href="#/contact">' + t('hero.ctaContact') + '</a>') +
+                ? '<a class="btn btn-primary" href="#/projects">' + t('hero.ctaProjects') + '<span class="arrow">' + ICONS.arrow + '</span></a>'
+                : '<a class="btn btn-primary" href="#/contact">' + t('hero.ctaContact') + '<span class="arrow">' + ICONS.arrow + '</span></a>') +
               (projects.length
                 ? '<a class="btn btn-outline" href="#/contact">' + t('hero.ctaContact') + '</a>'
                 : (link('github')
@@ -364,19 +559,56 @@
                 : '') +
             '</div>' +
           '</div>' +
-          '<aside class="hero-card reveal" style="--d:140ms">' +
-            '<figure class="hero-portrait">' +
-              picture(profile.photos.portrait, t('a11y.portraitAlt'), { eager: true, fallback: true }) +
-            '</figure>' +
-            '<p class="hero-card-label">' + t('hero.stackLabel') + '</p>' +
-            chips(DATA.heroTech) +
-          '</aside>' +
+
+          (photo
+            ? '<aside class="hero-visual reveal" style="--d:140ms">' +
+                '<div class="window hero-window">' +
+                  '<div class="window-bar">' + DOTS +
+                    '<span class="window-title">portrait.webp — ' + photo.w + '×' + photo.h + '</span>' +
+                  '</div>' +
+                  '<figure class="hero-portrait">' +
+                    picture(photo, t('a11y.portraitAlt'), { eager: true, fallback: true }) +
+                  '</figure>' +
+                '</div>' +
+                (job
+                  ? '<div class="float-badge float-uptime">' +
+                      '<span class="status-dot" aria-hidden="true"></span>' +
+                      '<span class="mono">uptime</span>' +
+                      '<b>' + formatNumber(jobDuration(job).days) + ' ' + t('duration.day.other') + '</b>' +
+                    '</div>'
+                  : '') +
+                (tech.length
+                  ? '<div class="float-badge float-stack mono" aria-hidden="true">' +
+                      '<span class="syn-punc">{</span> ' + escapeHtml(tech.slice(0, 3).join(', ')) + ' <span class="syn-punc">}</span>' +
+                    '</div>'
+                  : '') +
+              '</aside>'
+            : '') +
+        '</div>' +
+      '</section>' +
+
+      marqueeHtml() +
+
+      '<section class="section">' +
+        '<div class="container api-layout">' +
+          '<div class="api-copy">' +
+            '<div class="section-head reveal">' +
+              '<p class="eyebrow">// GET /whoami</p>' +
+              '<h2>' + t('api.title') + '</h2>' +
+              '<p>' + t('api.text') + '</p>' +
+            '</div>' +
+            statsHtml() +
+          '</div>' +
+          whoamiTerminal() +
         '</div>' +
       '</section>' +
 
       '<section class="section section-alt">' +
         '<div class="container">' +
-          '<div class="section-head reveal"><h2>' + t('highlights.title') + '</h2></div>' +
+          '<div class="section-head reveal">' +
+            '<p class="eyebrow">// values</p>' +
+            '<h2>' + t('highlights.title') + '</h2>' +
+          '</div>' +
           '<div class="grid-3">' +
             highlights.map(function (item, index) {
               return '<article class="card highlight-card spotlight reveal" style="--d:' + (index * 90) + 'ms">' +
@@ -394,16 +626,162 @@
       (featured.length
         ? '<section class="section">' +
             '<div class="container">' +
-              '<div class="section-head reveal"><h2>' + t('featured.title') + '</h2></div>' +
+              '<div class="section-head reveal">' +
+                '<p class="eyebrow">// featured</p>' +
+                '<h2>' + t('featured.title') + '</h2>' +
+              '</div>' +
               '<div class="project-grid">' +
                 featured.map(function (p, i) { return projectCard(p, i * 80); }).join('') +
               '</div>' +
               '<div class="hero-actions reveal" style="--d:120ms">' +
-                '<a class="btn btn-outline" href="#/projects">' + t('featured.all') + ICONS.arrow + '</a>' +
+                '<a class="btn btn-outline" href="#/projects">' + t('featured.all') + '<span class="arrow">' + ICONS.arrow + '</span></a>' +
               '</div>' +
             '</div>' +
           '</section>'
-        : '');
+        : '') +
+
+      '<section class="section">' +
+        '<div class="container">' +
+          '<div class="cta-card reveal">' +
+            '<p class="eyebrow">$ git checkout -b lets-talk</p>' +
+            '<h2>' + t('cta.title') + '</h2>' +
+            '<p>' + t('cta.text') + '</p>' +
+            '<div class="hero-actions">' +
+              '<a class="btn btn-primary" href="#/contact">' + t('hero.ctaContact') + '<span class="arrow">' + ICONS.arrow + '</span></a>' +
+              (link('email')
+                ? '<button type="button" class="btn btn-outline" data-copy="' + escapeHtml(link('email')) + '">' +
+                    ICONS.copy + '<span>' + t('cta.copyEmail') + '</span>' +
+                  '</button>'
+                : '') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+  }
+
+  /* Rotating tech word next to the role. */
+  function runTyped() {
+    var el = $('[data-typed]');
+    if (!el || reducedMotion()) return;
+    var words;
+    try { words = JSON.parse(el.getAttribute('data-typed')); } catch (e) { return; }
+    if (!words || words.length < 2) return;
+
+    var w = 0;
+    var i = words[0].length;
+    var deleting = true;
+    setTimeout(function step() {
+      if (!el.isConnected) return;
+      var word = words[w];
+      i += deleting ? -1 : 1;
+      el.textContent = word.slice(0, i);
+      var delay = deleting ? 45 : 95;
+      if (!deleting && i >= word.length) { deleting = true; delay = 1800; }
+      else if (deleting && i <= 0) { deleting = false; w = (w + 1) % words.length; delay = 280; }
+      setTimeout(step, delay);
+    }, 1800);
+  }
+
+  /* Types the curl command, then streams the response in. */
+  function runTerminals() {
+    $$('[data-terminal]').forEach(function (term) {
+      var cmd = $('[data-term-cmd]', term);
+      var text = cmd ? cmd.getAttribute('data-text') : '';
+      var finish = function () {
+        if (cmd) cmd.textContent = text;
+        term.classList.add('is-run');
+      };
+
+      if (!cmd || reducedMotion() || !('IntersectionObserver' in window)) {
+        finish();
+        return;
+      }
+
+      cmd.textContent = '';
+      var io = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        io.disconnect();
+        var i = 0;
+        (function type() {
+          if (!term.isConnected) return;
+          i++;
+          cmd.textContent = text.slice(0, i);
+          if (i < text.length) setTimeout(type, 26 + Math.random() * 46);
+          else setTimeout(finish, 260);
+        })();
+      }, { threshold: 0.35 });
+      io.observe(term);
+    });
+  }
+
+  /* Numbers count up when they scroll into view. */
+  function runCounters() {
+    var nodes = $$('[data-count]');
+    if (!nodes.length || reducedMotion() || !('IntersectionObserver' in window)) return;
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        io.unobserve(entry.target);
+        var el = entry.target;
+        var target = Number(el.getAttribute('data-count')) || 0;
+        var start = null;
+        var duration = 1400;
+        (function frame(now) {
+          if (start === null) start = now;
+          var p = Math.min(1, (now - start) / duration);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = formatNumber(Math.round(target * eased));
+          if (p < 1) requestAnimationFrame(frame);
+        })(performance.now());
+      });
+    }, { threshold: 0.5 });
+
+    nodes.forEach(function (el) {
+      el.textContent = formatNumber(0);
+      io.observe(el);
+    });
+  }
+
+  function copyText(text, button) {
+    var label = button ? $('span', button) : null;
+    var done = function () {
+      if (!label) return;
+      var original = label.getAttribute('data-label') || label.textContent;
+      label.setAttribute('data-label', original);
+      label.textContent = t('common.copied');
+      button.classList.add('is-copied');
+      clearTimeout(button._copyTimer);
+      button._copyTimer = setTimeout(function () {
+        label.textContent = original;
+        button.classList.remove('is-copied');
+      }, 1600);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+      return;
+    }
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); done(); } catch (e) {  }
+    document.body.removeChild(area);
+  }
+
+  function initCopy() {
+    document.addEventListener('click', function (event) {
+      var target = event.target.closest ? event.target.closest('[data-copy], [data-copy-json]') : null;
+      if (!target) return;
+      var text = target.hasAttribute('data-copy-json')
+        ? JSON.stringify(whoami(), null, 2)
+        : target.getAttribute('data-copy');
+      copyText(text, target);
+    });
   }
 
   function viewAbout() {
@@ -728,6 +1106,9 @@
     observeReveals();
     bindImageFallbacks();
     bindStaleToggles();
+    runTyped();
+    runTerminals();
+    runCounters();
 
     if (viewName === 'projects') {
       bindProjects();
@@ -1063,6 +1444,7 @@
     initHeader();
     initClock();
     initSpotlight();
+    initCopy();
     initRouter();
     checkCv();
   }
