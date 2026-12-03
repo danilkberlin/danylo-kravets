@@ -784,84 +784,141 @@
     });
   }
 
+  /* ------------------------------------------------------------------
+   * About: intro, skills bento, experience as `git log`, CEFR meters
+   * ------------------------------------------------------------------ */
+
+  var CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+  /* Stable 7-char "commit hash" (FNV-1a) so the log looks the same on every visit. */
+  function shortHash(text) {
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return ('0000000' + (h >>> 0).toString(16)).slice(-7);
+  }
+
+  function commitLog(items, live) {
+    if (!items.length) return '';
+    var newestFirst = items.slice().reverse();
+    return '<ol class="commit-log">' +
+      newestFirst.map(function (item, i) {
+        var label = typeof item === 'string' ? '' : (item.label || '');
+        var text = typeof item === 'string' ? item : (item.text || '');
+        return '<li class="commit">' +
+                 '<div class="commit-meta">' +
+                   '<span class="commit-hash">' + shortHash(label + text) + '</span>' +
+                   (i === 0 && live ? '<span class="commit-ref">HEAD → main</span>' : '') +
+                 '</div>' +
+                 (label ? '<p class="commit-title">' + label + '</p>' : '') +
+                 '<p class="commit-text">' + text + '</p>' +
+               '</li>';
+      }).join('') +
+    '</ol>';
+  }
+
   function viewAbout() {
+    var photo = DATA.profile && DATA.profile.photos && DATA.profile.photos.about;
+
     var experience = realExperience()
       .sort(function (a, b) { return parseISODate(b.start) - parseISODate(a.start); })
       .map(function (job, index) {
         var d = jobDuration(job);
         var period = formatMonthYear(d.start) + ' — ' +
                      (d.closed ? formatMonthYear(d.end) : t('experience.present'));
-        var context = maybe('experience.' + job.id + '.context');
+        var where = [maybe('experience.' + job.id + '.location'), maybe('experience.' + job.id + '.context')]
+          .filter(Boolean).join(' · ');
 
         var body =
-          '<div class="timeline-head">' +
-            '<h3 class="timeline-role">' + job.role + '</h3>' +
-            '<span class="timeline-company">' + job.company + '</span>' +
-            '<span class="timeline-period">' + period + '</span>' +
-          '</div>' +
-          '<p class="timeline-location">' +
-            maybe('experience.' + job.id + '.location') +
-            (context ? ' · ' + context : '') +
-          '</p>' +
-          '<p class="timeline-duration' + (d.closed ? '' : ' is-live') + '">' +
-            durationText(d) +
-          '</p>' +
-          bullets(cleanList('experience.' + job.id + '.bullets')) +
+          '<header class="job-head">' +
+            '<div>' +
+              '<h3 class="timeline-role">' + job.role + '</h3>' +
+              '<p class="job-company">' +
+                '<span class="timeline-company">@ ' + job.company + '</span>' +
+                (where ? '<span class="job-where"> · ' + where + '</span>' : '') +
+              '</p>' +
+            '</div>' +
+            '<div class="job-meta">' +
+              '<span class="timeline-period">' + period + '</span>' +
+              '<span class="timeline-duration' + (d.closed ? '' : ' is-live') + '">' + durationText(d) + '</span>' +
+            '</div>' +
+          '</header>' +
+          commitLog(cleanList('experience.' + job.id + '.bullets'), !d.closed) +
           (job.stack && job.stack.length
-            ? '<p class="modal-label" style="margin-top:16px">' + t('experience.stackLabel') + '</p>' + chips(job.stack)
+            ? '<div class="job-stack"><p class="modal-label">' + t('experience.stackLabel') + '</p>' + chips(job.stack) + '</div>'
             : '');
 
-        return '<article class="timeline-item reveal" style="--d:' + (index * 90) + 'ms">' +
+        return '<article class="card job reveal" style="--d:' + (index * 90) + 'ms">' +
                  (d.frozen ? staleWrap(body, d) : body) +
                '</article>';
       }).join('');
 
     var education = realEducation().map(function (item, index) {
-      return '<article class="timeline-item reveal" style="--d:' + (index * 90) + 'ms">' +
+      var degree = maybe('education.' + item.id + '.degree');
+      return '<article class="card job reveal" style="--d:' + (index * 90) + 'ms">' +
                '<div class="timeline-head">' +
                  '<h3 class="timeline-role">' + t('education.' + item.id + '.school') + '</h3>' +
                  (item.years ? '<span class="timeline-period">' + item.years + '</span>' : '') +
                '</div>' +
-               (maybe('education.' + item.id + '.degree')
-                 ? '<p class="timeline-location">' + t('education.' + item.id + '.degree') + '</p>'
-                 : '') +
+               (degree ? '<p class="timeline-location">' + degree + '</p>' : '') +
              '</article>';
     }).join('');
 
     var languages = (DATA.spokenLanguages || []).map(function (item, index) {
-      var level = item.level === 'native' ? t('level.native') : item.level;
-      return '<li class="lang-row reveal" style="--d:' + (index * 70) + 'ms">' +
-               '<span>' + t('lang.' + item.id) + '</span>' +
-               '<span class="lang-level">' + level + '</span>' +
+      var native = item.level === 'native';
+      var rank = native ? CEFR.length : CEFR.indexOf(String(item.level).toUpperCase()) + 1;
+      var level = native ? t('level.native') : item.level;
+      return '<li class="card lang-card reveal" style="--d:' + (index * 70) + 'ms">' +
+               '<div class="lang-top">' +
+                 '<span class="lang-name">' + t('lang.' + item.id) + '</span>' +
+                 '<span class="lang-level">' + level + '</span>' +
+               '</div>' +
+               (rank > 0
+                 ? '<div class="meter" role="img" aria-label="' + t('lang.' + item.id) + ': ' + level + '">' +
+                     CEFR.map(function (c, i) { return '<i' + (i < rank ? ' class="on"' : '') + '></i>'; }).join('') +
+                   '</div>' +
+                   '<div class="meter-scale" aria-hidden="true">' +
+                     CEFR.map(function (c) { return '<span>' + c + '</span>'; }).join('') +
+                   '</div>'
+                 : '') +
              '</li>';
     }).join('');
 
     return '' +
       '<section class="section">' +
         '<div class="container">' +
-          '<div class="section-head reveal">' +
-            '<p class="eyebrow">' + t('nav.about') + '</p>' +
-            '<h2>' + t('about.title') + '</h2>' +
-          '</div>' +
           '<div class="about-intro">' +
-            '<div class="reveal" style="--d:60ms">' +
+            '<div class="reveal">' +
+              '<p class="eyebrow">// about</p>' +
+              '<h1 class="page-title">' + t('about.title') + '</h1>' +
               '<p class="about-lead">' + t('about.lead') + '</p>' +
               '<p class="about-body">' + t('about.body') + '</p>' +
             '</div>' +
-            '<figure class="about-media reveal" style="--d:140ms">' +
-              picture(DATA.profile.photos.about, t('a11y.aboutAlt'), { fallback: false }) +
-            '</figure>' +
+            (photo
+              ? '<figure class="window about-media reveal" style="--d:140ms">' +
+                  '<div class="window-bar">' + DOTS + '<span class="window-title">hackathon.jpg</span></div>' +
+                  picture(photo, t('a11y.aboutAlt'), { fallback: false }) +
+                '</figure>'
+              : '') +
           '</div>' +
         '</div>' +
       '</section>' +
 
       '<section class="section section-alt">' +
         '<div class="container">' +
-          '<div class="section-head reveal"><h2>' + t('about.skillsTitle') + '</h2></div>' +
+          '<div class="section-head reveal">' +
+            '<p class="eyebrow">// stack</p>' +
+            '<h2>' + t('about.skillsTitle') + '</h2>' +
+          '</div>' +
           '<div class="grid-3">' +
-            DATA.skills.map(function (group, index) {
+            (DATA.skills || []).map(function (group, index) {
               return '<article class="card skill-group spotlight reveal" style="--d:' + (index * 70) + 'ms">' +
-                       '<h3>' + t('skills.' + group.id) + '</h3>' +
+                       '<div class="skill-head">' +
+                         '<h3><span aria-hidden="true">// </span>' + t('skills.' + group.id) + '</h3>' +
+                         '<span class="skill-count">' + (group.items || []).length + '</span>' +
+                       '</div>' +
                        chips(group.items) +
                      '</article>';
             }).join('') +
@@ -869,28 +926,41 @@
         '</div>' +
       '</section>' +
 
-      '<section class="section">' +
-        '<div class="container">' +
-          '<div class="section-head reveal"><h2>' + t('about.experienceTitle') + '</h2></div>' +
-          '<div class="timeline">' + experience + '</div>' +
-        '</div>' +
-      '</section>' +
+      (experience
+        ? '<section class="section">' +
+            '<div class="container">' +
+              '<div class="section-head reveal">' +
+                '<p class="eyebrow">$ git log --author="' + escapeHtml((DATA.profile && DATA.profile.name) || '') + '"</p>' +
+                '<h2>' + t('about.experienceTitle') + '</h2>' +
+              '</div>' +
+              '<div class="timeline">' + experience + '</div>' +
+            '</div>' +
+          '</section>'
+        : '') +
 
       (education
         ? '<section class="section section-alt">' +
             '<div class="container">' +
-              '<div class="section-head reveal"><h2>' + t('about.educationTitle') + '</h2></div>' +
+              '<div class="section-head reveal">' +
+                '<p class="eyebrow">// education</p>' +
+                '<h2>' + t('about.educationTitle') + '</h2>' +
+              '</div>' +
               '<div class="timeline">' + education + '</div>' +
             '</div>' +
           '</section>'
         : '') +
 
-      '<section class="section">' +
-        '<div class="container">' +
-          '<div class="section-head reveal"><h2>' + t('about.languagesTitle') + '</h2></div>' +
-          '<ul class="lang-list">' + languages + '</ul>' +
-        '</div>' +
-      '</section>';
+      (languages
+        ? '<section class="section">' +
+            '<div class="container">' +
+              '<div class="section-head reveal">' +
+                '<p class="eyebrow">// i18n</p>' +
+                '<h2>' + t('about.languagesTitle') + '</h2>' +
+              '</div>' +
+              '<ul class="lang-list">' + languages + '</ul>' +
+            '</div>' +
+          '</section>'
+        : '');
   }
 
   function viewProjects() {
