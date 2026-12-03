@@ -967,19 +967,33 @@
     var projects = realProjects();
 
     if (!projects.length) {
+      var line = function (html) { return '<span class="t-line">' + (html || ' ') + '</span>'; };
       return '' +
         '<section class="section">' +
-          '<div class="container">' +
-            '<div class="section-head reveal">' +
-              '<p class="eyebrow">' + t('nav.projects') + '</p>' +
-              '<h2>' + t('projects.soonTitle') + '</h2>' +
-              '<p>' + t('projects.soonText') + '</p>' +
+          '<div class="container split-layout">' +
+            '<div class="reveal">' +
+              '<p class="eyebrow">// projects</p>' +
+              '<h1 class="page-title">' + t('projects.soonTitle') + '</h1>' +
+              '<p class="section-lead">' + t('projects.soonText') + '</p>' +
+              '<div class="hero-actions">' +
+                (link('github')
+                  ? '<a class="btn btn-primary" href="' + link('github') + '" target="_blank" rel="noopener noreferrer">' + ICONS.github + 'GitHub</a>'
+                  : '') +
+                '<a class="btn btn-outline" href="#/contact">' + t('hero.ctaContact') + '<span class="arrow">' + ICONS.arrow + '</span></a>' +
+              '</div>' +
             '</div>' +
-            '<div class="hero-actions reveal" style="--d:80ms">' +
-              (link('github')
-                ? '<a class="btn btn-primary" href="' + link('github') + '" target="_blank" rel="noopener noreferrer">' + ICONS.github + 'GitHub</a>'
-                : '') +
-              '<a class="btn btn-outline" href="#/contact">' + t('hero.ctaContact') + '</a>' +
+            '<div class="window terminal is-run reveal" style="--d:120ms" aria-hidden="true">' +
+              '<div class="window-bar">' + DOTS + '<span class="window-title">zsh — ~/portfolio</span></div>' +
+              '<pre class="terminal-body"><code>' +
+                line('<span class="t-prompt">❯</span> ls case-studies/') +
+                line('<span class="t-muted">total 0</span>') +
+                line('<span class="t-prompt">❯</span> git status --short') +
+                line('<span class="syn-bool">??</span> case-studies/   <span class="t-muted"># writing in progress</span>') +
+                line('<span class="t-prompt">❯</span> git log --oneline -1') +
+                line('<span class="syn-num">' + shortHash('case-studies') + '</span> <span class="syn-key">(HEAD → main)</span> docs: draft first case study') +
+                line('') +
+                line('<span class="t-prompt">❯</span> <span class="t-caret"></span>') +
+              '</code></pre>' +
             '</div>' +
           '</div>' +
         '</section>';
@@ -995,8 +1009,8 @@
       '<section class="section">' +
         '<div class="container">' +
           '<div class="section-head reveal">' +
-            '<p class="eyebrow">' + t('nav.projects') + '</p>' +
-            '<h2>' + t('projects.title') + '</h2>' +
+            '<p class="eyebrow">// projects</p>' +
+            '<h1 class="page-title">' + t('projects.title') + '</h1>' +
             '<p>' + t('projects.description') + '</p>' +
           '</div>' +
 
@@ -1020,8 +1034,6 @@
   }
 
   function viewContact() {
-    var profile = DATA.profile;
-
     var strip = function (url) { return url.replace(/^https?:\/\/(www\.)?/, ''); };
     var links = [
       { icon: ICONS.mail, label: t('contact.emailLabel'), value: link('email'), href: 'mailto:' + link('email'), show: link('email') },
@@ -1035,13 +1047,17 @@
       '<section class="section">' +
         '<div class="container">' +
           '<div class="section-head reveal">' +
-            '<p class="eyebrow">' + t('nav.contact') + '</p>' +
-            '<h2>' + t('contact.title') + '</h2>' +
+            '<p class="eyebrow">// contact</p>' +
+            '<h1 class="page-title">' + t('contact.title') + '</h1>' +
             '<p>' + t('contact.description') + '</p>' +
           '</div>' +
 
           '<div class="contact-layout">' +
-            '<form class="card form-grid reveal" id="contact-form" novalidate>' +
+            '<form class="window contact-form reveal" id="contact-form" novalidate>' +
+              '<div class="window-bar">' + DOTS +
+                '<span class="window-title">POST /api/contact · application/json</span>' +
+              '</div>' +
+              '<div class="form-grid">' +
               '<div class="field" data-field="name">' +
                 '<label for="field-name">' + t('form.name') + '</label>' +
                 '<input id="field-name" name="name" type="text" autocomplete="name" placeholder="' + t('form.namePlaceholder') + '" required />' +
@@ -1060,6 +1076,7 @@
               '<input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none" />' +
               '<p class="form-status" id="form-status" role="status" hidden></p>' +
               '<button type="submit" class="btn btn-primary" id="form-submit">' + t('form.submit') + '</button>' +
+              '</div>' +
             '</form>' +
 
             '<aside class="reveal" style="--d:120ms">' +
@@ -1086,7 +1103,8 @@
   function viewNotFound() {
     return '' +
       '<section class="notfound container">' +
-        '<p class="eyebrow">404</p>' +
+        '<p class="notfound-code" aria-hidden="true">404</p>' +
+        '<p class="notfound-req">GET ' + escapeHtml('#' + Router.current()) + ' → <span>404 Not Found</span></p>' +
         '<h1>' + t('notfound.title') + '</h1>' +
         '<p>' + t('notfound.text') + '</p>' +
         '<a class="btn btn-primary" href="#/">' + t('notfound.back') + '</a>' +

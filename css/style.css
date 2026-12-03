@@ -1563,3 +1563,42 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 640px) {
   .job-meta { align-items: flex-start; }
 }
+
+/* =====================================================================
+   Projects, contact, 404
+   ===================================================================== */
+
+.split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
+}
+
+.contact-form .form-grid { padding: clamp(20px, 3vw, 28px); }
+.contact-form .btn { justify-self: start; }
+
+.notfound .notfound-code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(5rem, 20vw, 10rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+}
+.notfound .notfound-req {
+  margin-block: 14px 26px;
+  font-family: var(--font-mono);
+  font-size: .85rem;
+  color: var(--text-3);
+  word-break: break-all;
+}
+.notfound-req span { color: var(--danger); }
+
+@media (max-width: 900px) {
+  .split-layout { grid-template-columns: 1fr; }
+}
