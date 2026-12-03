@@ -36,6 +36,12 @@
     file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
     external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>'
   };
@@ -68,12 +74,13 @@
     }
 
     var btn = $('[data-theme-toggle]');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(THEME_KEY, next); } catch (e) {  }
-      applyTheme(next);
-    });
+    if (btn) btn.addEventListener('click', toggleTheme);
+  }
+
+  function toggleTheme() {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {  }
+    applyTheme(next);
   }
 
   function applyStaticTranslations() {
@@ -100,6 +107,10 @@
     var menuBtn = $('#menu-btn');
     if (menuBtn) menuBtn.setAttribute('aria-label', t('a11y.menu'));
 
+    $$('[data-cmdk-open]').forEach(function (btn) {
+      btn.setAttribute('aria-label', t('cmdk.open'));
+    });
+
     syncNav();
   }
 
@@ -108,15 +119,16 @@
     applyStaticTranslations();
 
     $$('.lang-switch button').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var lang = btn.getAttribute('data-lang');
-        if (lang === i18n.lang) return;
-        i18n.set(lang);
-        applyStaticTranslations();
-        initClockLabel();
-        Router.resolveAgain();
-      });
+      btn.addEventListener('click', function () { setLanguage(btn.getAttribute('data-lang')); });
     });
+  }
+
+  function setLanguage(lang) {
+    if (!lang || lang === i18n.lang) return;
+    i18n.set(lang);
+    applyStaticTranslations();
+    initClockLabel();
+    Router.resolveAgain();
   }
 
   function chips(items) {
@@ -746,7 +758,10 @@
   function copyText(text, button) {
     var label = button ? $('span', button) : null;
     var done = function () {
-      if (!label) return;
+      if (!label) {
+        showToast(t('common.copied'));
+        return;
+      }
       var original = label.getAttribute('data-label') || label.textContent;
       label.setAttribute('data-label', original);
       label.textContent = t('common.copied');
@@ -1109,6 +1124,230 @@
         '<p>' + t('notfound.text') + '</p>' +
         '<a class="btn btn-primary" href="#/">' + t('notfound.back') + '</a>' +
       '</section>';
+  }
+
+  /* ------------------------------------------------------------------
+   * Command palette — ⌘K / Ctrl+K / "/"
+   * ------------------------------------------------------------------ */
+
+  var cmdk = { open: false, items: [], filtered: [], active: 0, returnFocus: null };
+
+  function isMac() {
+    return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+  }
+
+  function cmdkCommands() {
+    var other = i18n.lang === 'de' ? 'en' : 'de';
+    var go = function (path) { return function () { Router.navigate(path); }; };
+    var strip = function (url) { return url.replace(/^https?:\/\/(www\.)?/, ''); };
+
+    var items = [
+      { group: 'nav', icon: ICONS.home, label: t('nav.home'), hint: '#/', run: go('/') },
+      { group: 'nav', icon: ICONS.user, label: t('nav.about'), hint: '#/about', run: go('/about') }
+    ];
+    if (realProjects().length) {
+      items.push({ group: 'nav', icon: ICONS.folder, label: t('nav.projects'), hint: '#/projects', run: go('/projects') });
+    }
+    items.push({ group: 'nav', icon: ICONS.mail, label: t('nav.contact'), hint: '#/contact', run: go('/contact') });
+
+    items.push({ group: 'actions', icon: ICONS.contrast, label: t('cmdk.theme'), hint: 'theme', run: toggleTheme });
+    items.push({ group: 'actions', icon: ICONS.globe, label: t('cmdk.lang', { lang: other.toUpperCase() }), hint: other, run: function () { setLanguage(other); } });
+    if (link('email')) {
+      items.push({ group: 'actions', icon: ICONS.copy, label: t('cmdk.copyEmail'), hint: link('email'), run: function () { copyText(link('email')); } });
+    }
+    items.push({ group: 'actions', icon: ICONS.code, label: t('cmdk.copyJson'), hint: 'whoami.json', run: function () { copyText(JSON.stringify(whoami(), null, 2)); } });
+    if (cvAvailable) {
+      items.push({ group: 'actions', icon: ICONS.download, label: t('hero.ctaCv'), hint: 'cv.pdf', run: function () { window.open(link('cv'), '_blank', 'noopener'); } });
+    }
+
+    [['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['telegram', 'Telegram']].forEach(function (entry) {
+      var url = link(entry[0]);
+      if (!url) return;
+      items.push({ group: 'links', icon: ICONS[entry[0]], label: entry[1], hint: strip(url), run: function () { window.open(url, '_blank', 'noopener'); } });
+    });
+
+    return items;
+  }
+
+  function renderCmdkList() {
+    var list = $('#cmdk-list');
+    var input = $('.cmdk-input');
+    if (!list || !input) return;
+
+    if (!cmdk.filtered.length) {
+      list.innerHTML = '<li class="cmdk-empty" role="presentation">' + t('cmdk.empty') + '</li>';
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+
+    var html = '';
+    var lastGroup = null;
+    cmdk.filtered.forEach(function (item, i) {
+      if (item.group !== lastGroup) {
+        html += '<li class="cmdk-group" role="presentation">' + t('cmdk.groups.' + item.group) + '</li>';
+        lastGroup = item.group;
+      }
+      html += '<li class="cmdk-item' + (i === cmdk.active ? ' is-active' : '') + '" id="cmdk-opt-' + i + '" ' +
+                'role="option" aria-selected="' + (i === cmdk.active) + '" data-index="' + i + '">' +
+                '<span class="cmdk-icon">' + (item.icon || ICONS.arrow) + '</span>' +
+                '<span class="cmdk-label">' + item.label + '</span>' +
+                (item.hint ? '<span class="cmdk-hint">' + escapeHtml(item.hint) + '</span>' : '') +
+              '</li>';
+    });
+    list.innerHTML = html;
+    input.setAttribute('aria-activedescendant', 'cmdk-opt-' + cmdk.active);
+  }
+
+  function setCmdkActive(index) {
+    if (!cmdk.filtered.length) return;
+    cmdk.active = (index + cmdk.filtered.length) % cmdk.filtered.length;
+    $$('.cmdk-item').forEach(function (el) {
+      var on = Number(el.getAttribute('data-index')) === cmdk.active;
+      el.classList.toggle('is-active', on);
+      el.setAttribute('aria-selected', String(on));
+      if (on && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    });
+    var input = $('.cmdk-input');
+    if (input) input.setAttribute('aria-activedescendant', 'cmdk-opt-' + cmdk.active);
+  }
+
+  function filterCmdk(query) {
+    var q = String(query || '').trim().toLowerCase();
+    cmdk.filtered = cmdk.items.filter(function (item) {
+      if (!q) return true;
+      var haystack = (item.label + ' ' + (item.hint || '') + ' ' + t('cmdk.groups.' + item.group)).toLowerCase();
+      return q.split(/\s+/).every(function (part) { return haystack.indexOf(part) !== -1; });
+    });
+    cmdk.active = 0;
+    renderCmdkList();
+  }
+
+  function runCmdk(index) {
+    var item = cmdk.filtered[index];
+    if (!item) return;
+    closeCmdk(true);
+    item.run();
+  }
+
+  function onCmdkKey(event) {
+    if (event.key === 'ArrowDown') { event.preventDefault(); setCmdkActive(cmdk.active + 1); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); setCmdkActive(cmdk.active - 1); }
+    else if (event.key === 'Home') { event.preventDefault(); setCmdkActive(0); }
+    else if (event.key === 'End') { event.preventDefault(); setCmdkActive(cmdk.filtered.length - 1); }
+    else if (event.key === 'Enter') { event.preventDefault(); runCmdk(cmdk.active); }
+    else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeCmdk(); }
+    else if (event.key === 'Tab') { event.preventDefault(); }
+  }
+
+  function openCmdk() {
+    var root = $('#cmdk-root');
+    if (!root || cmdk.open) return;
+
+    cmdk.open = true;
+    cmdk.returnFocus = document.activeElement;
+    cmdk.items = cmdkCommands();
+
+    root.innerHTML =
+      '<div class="cmdk-backdrop" data-cmdk-close></div>' +
+      '<div class="cmdk" role="dialog" aria-modal="true" aria-label="' + t('cmdk.title') + '">' +
+        '<div class="cmdk-search">' +
+          ICONS.search +
+          '<input class="cmdk-input" type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-list" ' +
+                 'aria-autocomplete="list" autocomplete="off" spellcheck="false" ' +
+                 'aria-label="' + t('cmdk.title') + '" placeholder="' + t('cmdk.placeholder') + '" />' +
+          '<kbd class="cmdk-kbd">esc</kbd>' +
+        '</div>' +
+        '<ul class="cmdk-list" id="cmdk-list" role="listbox" aria-label="' + t('cmdk.title') + '"></ul>' +
+        '<div class="cmdk-foot" aria-hidden="true">' +
+          '<span><kbd>↑</kbd><kbd>↓</kbd> ' + t('cmdk.navigate') + '</span>' +
+          '<span><kbd>↵</kbd> ' + t('cmdk.select') + '</span>' +
+          '<span><kbd>esc</kbd> ' + t('cmdk.close') + '</span>' +
+        '</div>' +
+      '</div>';
+
+    root.hidden = false;
+    document.body.classList.add('modal-open');
+
+    var input = $('.cmdk-input', root);
+    var list = $('#cmdk-list', root);
+    input.addEventListener('input', function () { filterCmdk(input.value); });
+    input.addEventListener('keydown', onCmdkKey);
+    $$('[data-cmdk-close]', root).forEach(function (el) {
+      el.addEventListener('click', function () { closeCmdk(); });
+    });
+    list.addEventListener('click', function (event) {
+      var option = event.target.closest('[data-index]');
+      if (option) runCmdk(Number(option.getAttribute('data-index')));
+    });
+    list.addEventListener('mousemove', function (event) {
+      var option = event.target.closest('[data-index]');
+      if (option && Number(option.getAttribute('data-index')) !== cmdk.active) {
+        setCmdkActive(Number(option.getAttribute('data-index')));
+      }
+    });
+
+    filterCmdk('');
+    input.focus();
+  }
+
+  function closeCmdk(keepFocus) {
+    var root = $('#cmdk-root');
+    if (!root || !cmdk.open) return;
+    cmdk.open = false;
+    root.hidden = true;
+    root.innerHTML = '';
+    if (!state.modalOpen) document.body.classList.remove('modal-open');
+    if (!keepFocus && cmdk.returnFocus && cmdk.returnFocus.focus) cmdk.returnFocus.focus();
+    cmdk.returnFocus = null;
+  }
+
+  function isTypingTarget(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+
+  function initCommandPalette() {
+    $$('.cmdk-trigger .cmdk-kbd').forEach(function (kbd) {
+      kbd.textContent = isMac() ? '⌘K' : 'Ctrl K';
+    });
+
+    $$('[data-cmdk-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openCmdk(); });
+    });
+
+    document.addEventListener('keydown', function (event) {
+      var key = (event.key || '').toLowerCase();
+      if ((event.metaKey || event.ctrlKey) && key === 'k') {
+        event.preventDefault();
+        if (cmdk.open) closeCmdk(); else openCmdk();
+        return;
+      }
+      if (key === '/' && !cmdk.open && !event.metaKey && !event.ctrlKey && !event.altKey &&
+          !isTypingTarget(event.target)) {
+        event.preventDefault();
+        openCmdk();
+      }
+    });
+  }
+
+  var toastTimer = null;
+
+  function showToast(message) {
+    var toast = $('#toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'toast';
+      toast.className = 'toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML = ICONS.check + '<span>' + message + '</span>';
+    // force reflow so the transition replays
+    void toast.offsetWidth;
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('is-visible'); }, 1800);
   }
 
   function bindImageFallbacks() {
@@ -1533,6 +1772,7 @@
     initClock();
     initSpotlight();
     initCopy();
+    initCommandPalette();
     initRouter();
     checkCv();
   }

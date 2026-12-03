@@ -39,6 +39,22 @@ window.I18N = {
       copied: 'Copied!'
     },
 
+    cmdk: {
+      trigger: 'Search',
+      open: 'Open command palette',
+      title: 'Command palette',
+      placeholder: 'Type a command or search…',
+      empty: 'No matching commands.',
+      navigate: 'navigate',
+      select: 'select',
+      close: 'close',
+      theme: 'Toggle light / dark theme',
+      lang: 'Switch language to {lang}',
+      copyEmail: 'Copy email address',
+      copyJson: 'Copy profile as JSON',
+      groups: { nav: 'Go to', actions: 'Actions', links: 'Links' }
+    },
+
     api: {
       title: 'Profile, served as JSON',
       text: 'A backend developer, described the way backend developers like it — as an API response. It is generated live from the same data that powers this site.',
@@ -274,6 +290,22 @@ window.I18N = {
 
     common: {
       copied: 'Kopiert!'
+    },
+
+    cmdk: {
+      trigger: 'Suche',
+      open: 'Befehlspalette öffnen',
+      title: 'Befehlspalette',
+      placeholder: 'Befehl eingeben oder suchen…',
+      empty: 'Keine passenden Befehle.',
+      navigate: 'navigieren',
+      select: 'auswählen',
+      close: 'schließen',
+      theme: 'Helles / dunkles Design umschalten',
+      lang: 'Sprache wechseln zu {lang}',
+      copyEmail: 'E-Mail-Adresse kopieren',
+      copyJson: 'Profil als JSON kopieren',
+      groups: { nav: 'Gehe zu', actions: 'Aktionen', links: 'Links' }
     },
 
     api: {

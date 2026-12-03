@@ -63,6 +63,15 @@
 
       <div class="header-actions">
 
+        <button type="button" class="cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-label="Open command palette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <span class="cmdk-trigger-text" data-i18n="cmdk.trigger">Search</span>
+          <kbd class="cmdk-kbd" aria-hidden="true">⌘K</kbd>
+        </button>
+
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" data-lang="en" aria-pressed="false">EN</button>
           <button type="button" data-lang="de" aria-pressed="false">DE</button>
@@ -104,6 +113,7 @@
   </footer>
 
   <div class="modal-root" id="modal-root" hidden></div>
+  <div class="cmdk-root" id="cmdk-root" hidden></div>
 
   <script src="js/data.js"></script>
   <script src="js/i18n.js"></script>
